@@ -1,6 +1,10 @@
 package com.artillexstudios.axafkzone.selection;
 
 import com.artillexstudios.axafkzone.zones.Zone;
+import com.sk89q.worldedit.bukkit.BukkitAdapter;
+import com.sk89q.worldguard.WorldGuard;
+import com.sk89q.worldguard.protection.managers.RegionManager;
+import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -9,59 +13,121 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Esta clase ahora funciona como un puente entre las {@Zone} y las regiones de WorldGuard.
+ * Esto permite que el plugin funcione con WorldGuard y sus regiones, así como con las zonas
+ * definidas por el plugin.
+ */
 public class Region {
-    private final Location corner1;
-    private final Location corner2;
-    private final Location center;
+    private final static WorldGuard wg = WorldGuard.getInstance();
+
+    private final String regionId;
     private World world;
     private final Zone zone;
+    private Location center;
 
-    public Region(Location corner1, Location corner2, @NotNull Zone zone) {
-        this.corner1 = corner1;
-        this.corner2 = corner2;
-        this.world = corner1.getWorld();
+    private ProtectedRegion wgRegion;
+
+    public Region(@NotNull String regionId, @NotNull World world, @NotNull Zone zone) {
+        this.regionId = regionId;
+        this.world = world;
         this.zone = zone;
 
-        this.center = new Location(corner1.getWorld(), (corner1.getBlockX() + corner2.getBlockX()) / 2D, (corner1.getBlockY() + corner2.getBlockY()) / 2D, (corner1.getBlockZ() + corner2.getBlockZ()) / 2D);
+        recalculateCenter();
+        resolveWGRegion();
+    }
+
+    public void recalculateCenter() {
+        if(world == null) return;
+
+        Optional<ProtectedRegion> wgRegionOpt = retrieveWGRegion();
+        if(wgRegionOpt.isEmpty()) {
+            Bukkit.getLogger().warning("Cannot recalculate center: Region with ID " + regionId + " not found in WorldGuard for world " + world.getName());
+            return;
+        }
+
+        ProtectedRegion wgRegion = wgRegionOpt.get();
+        int centerX = (wgRegion.getMinimumPoint().x() + wgRegion.getMaximumPoint().x()) / 2;
+        int centerY = (wgRegion.getMinimumPoint().y() + wgRegion.getMaximumPoint().y()) / 2;
+        int centerZ = (wgRegion.getMinimumPoint().z() + wgRegion.getMaximumPoint().z()) / 2;
+
+        this.center = new Location(world, centerX, centerY, centerZ);
+    }
+
+    public Optional<ProtectedRegion> retrieveWGRegion() {
+        if(world == null) return Optional.empty();
+
+        com.sk89q.worldedit.world.World wgWorld = BukkitAdapter.adapt(world);
+        RegionManager regionManager = wg.getPlatform().getRegionContainer()
+                .get(wgWorld);
+
+        if(regionManager == null) return Optional.empty();
+
+        ProtectedRegion region = regionManager.getRegion(regionId);
+
+        if(region == null) {
+            Bukkit.getLogger().warning("Region with ID " + regionId + " not found in WorldGuard for world " + world.getName());
+        }
+
+        return Optional.ofNullable(region);
     }
 
     public Set<Player> getPlayersInZone() {
-        if (world == null) return Set.of();
-        final HashSet<Player> players = new HashSet<>();
+        if(world == null) return new HashSet<>();
 
+        Set<Player> playersInZone = new HashSet<>();
         String permission = zone.getSettings().getString("permission");
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (player.isDead()) continue;
-            if (!player.getWorld().equals(world)) continue;
+            if(!player.getWorld().equals(world)) continue;
+            if(player.isDead()) continue;
             if (!permission.isBlank() && !player.hasPermission(permission)) continue;
 
-            final Location loc = player.getLocation();
+            final Location playerLoc = player.getLocation();
 
-            int x1 = Math.min(corner1.getBlockX(), corner2.getBlockX());
-            int y1 = Math.min(corner1.getBlockY(), corner2.getBlockY());
-            int z1 = Math.min(corner1.getBlockZ(), corner2.getBlockZ());
-            int x2 = Math.max(corner1.getBlockX(), corner2.getBlockX());
-            int y2 = Math.max(corner1.getBlockY(), corner2.getBlockY());
-            int z2 = Math.max(corner1.getBlockZ(), corner2.getBlockZ());
-
-            if (!(loc.getBlockX() >= x1 && loc.getBlockX() <= x2 && loc.getBlockY() >= y1 && loc.getBlockY() <= y2 && loc.getBlockZ() >= z1 && loc.getBlockZ() <= z2)) continue;
-
-            players.add(player);
+            if(contains(playerLoc)) {
+                playersInZone.add(player);
+            }
         }
 
-        return players;
+        return playersInZone;
     }
 
-    @NotNull
-    public Location getCorner1() {
-        return corner1;
+    public boolean contains(@NotNull Location loc) {
+        if (world == null || loc.getWorld() == null || !loc.getWorld().equals(world)) {
+            return false;
+        }
+
+        ProtectedRegion wgRegion = this.wgRegion;
+
+        if (wgRegion == null) {
+            return false;
+        }
+
+        return wgRegion.contains(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ());
     }
 
-    @NotNull
-    public Location getCorner2() {
-        return corner2;
+    private void resolveWGRegion() {
+        if(world == null) return;
+
+        Optional<ProtectedRegion> wgRegionOpt = retrieveWGRegion();
+        if(wgRegionOpt.isEmpty()) {
+            Bukkit.getLogger().warning("Cannot resolve WGRegion: Region with ID " + regionId + " not found in WorldGuard for world " + world.getName());
+            return;
+        }
+
+        this.wgRegion = wgRegionOpt.get();
+    }
+
+    public void refreshRegion(){
+        resolveWGRegion();
+        recalculateCenter();
+    }
+
+    public String getRegionId(){
+        return regionId;
     }
 
     public long getCenterX() {
@@ -78,6 +144,10 @@ public class Region {
 
     @NotNull
     public Location getCenter() {
+        if(center == null) {
+            recalculateCenter();
+        }
+
         return center;
     }
 

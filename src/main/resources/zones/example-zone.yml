@@ -52,5 +52,4 @@ rewards:
         material: diamond
 
 zone:
-  location1: "IF YOU SEE THIS, SOMETHING HAS GONE REALLY REALLY WRONG"
-  location2: "YOU SHOULD PROBABLY CONTACT SUPPORT, UNLESS YOU ARE LOOKING IN THE DEFAULT FILE!"
+  regionId: "67"

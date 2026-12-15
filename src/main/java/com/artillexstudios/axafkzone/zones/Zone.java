@@ -16,17 +16,11 @@ import com.artillexstudios.axapi.utils.MessageUtils;
 import com.artillexstudios.axapi.utils.StringUtils;
 import com.artillexstudios.axapi.utils.Title;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.net.InetSocketAddress;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static com.artillexstudios.axafkzone.AxAFKZone.CONFIG;
@@ -53,6 +47,7 @@ public class Zone {
     }
 
     public void tick() {
+        if (region == null) return;
         boolean runChecks = ++ticks % 20 == 0;
 
         final Set<Player> players = region.getPlayersInZone();
@@ -247,8 +242,8 @@ public class Zone {
         if (!settings.reload()) return false;
 
         this.region = new Region(
-                Serializers.LOCATION.deserialize(settings.getString("zone.location1")),
-                Serializers.LOCATION.deserialize(settings.getString("zone.location2")),
+                settings.getString("zone.regionId"),
+                Objects.requireNonNull(Bukkit.getWorld(settings.getString("zone.world"))),
                 this
         );
 
@@ -272,8 +267,8 @@ public class Zone {
 
     public void setRegion(Region region) {
         this.region = region;
-        settings.set("zone.location1", Serializers.LOCATION.serialize(region.getCorner1()));
-        settings.set("zone.location2", Serializers.LOCATION.serialize(region.getCorner2()));
+        settings.set("zone.world", region.getWorld() != null ? region.getWorld().getName() : "");
+        settings.set("zone.regionId", region.getRegionId());
         settings.save();
     }
 

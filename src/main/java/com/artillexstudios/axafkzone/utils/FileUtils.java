@@ -1,13 +1,12 @@
 package com.artillexstudios.axafkzone.utils;
 
 import com.artillexstudios.axafkzone.AxAFKZone;
-import com.artillexstudios.axafkzone.selection.Selection;
 import com.artillexstudios.axafkzone.zones.Zone;
 import com.artillexstudios.axafkzone.zones.ZoneManager;
 import com.artillexstudios.axapi.config.Config;
-import com.artillexstudios.axapi.serializers.Serializers;
 import com.artillexstudios.axapi.utils.StringUtils;
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 
 import java.io.File;
 
@@ -31,10 +30,13 @@ public class FileUtils {
         }
     }
 
-    public static void create(String zoneName, Selection selection) {
-        Config config = new Config(new File(AxAFKZone.getInstance().getDataFolder(), "zones/" + zoneName + ".yml"), AxAFKZone.getInstance().getResource("zones/example-zone.yml"));
-        config.set("zone.location1", Serializers.LOCATION.serialize(selection.getPosition1()));
-        config.set("zone.location2", Serializers.LOCATION.serialize(selection.getPosition2()));
+    public static void create(String zoneName, World world, String regionId) {
+        Config config = new Config(
+                new File(AxAFKZone.getInstance().getDataFolder(), "zones/" + zoneName + ".yml"),
+                AxAFKZone.getInstance().getResource("zones/example-zone.yml")
+        );
+        config.set("zone.world", world.getName());
+        config.set("zone.regionId", regionId);
         config.save();
         load(zoneName);
     }

@@ -6,12 +6,12 @@ import com.artillexstudios.axafkzone.commands.subcommands.Help;
 import com.artillexstudios.axafkzone.commands.subcommands.Redefine;
 import com.artillexstudios.axafkzone.commands.subcommands.Reload;
 import com.artillexstudios.axafkzone.commands.subcommands.Teleport;
-import com.artillexstudios.axafkzone.commands.subcommands.Wand;
 import com.artillexstudios.axafkzone.zones.Zone;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.PermissionDefault;
 import org.jetbrains.annotations.NotNull;
+import revxrsal.commands.annotation.AutoComplete;
 import revxrsal.commands.annotation.DefaultFor;
 import revxrsal.commands.annotation.Subcommand;
 import revxrsal.commands.bukkit.annotation.CommandPermission;
@@ -25,16 +25,10 @@ public class Commands implements OrphanCommand {
         Help.INSTANCE.execute(sender);
     }
 
-    @Subcommand("wand")
-    @CommandPermission(value = "axafkzone.wand", defaultAccess = PermissionDefault.OP)
-    public void wand(Player sender) {
-        Wand.INSTANCE.execute(sender);
-    }
-
     @Subcommand("create")
     @CommandPermission(value = "axafkzone.create", defaultAccess = PermissionDefault.OP)
-    public void create(Player sender, String name) {
-        Create.INSTANCE.execute(sender, name);
+    public void create(Player sender, String name, String regionId) {
+        Create.INSTANCE.execute(sender, name, regionId);
     }
 
     @Subcommand("delete")
@@ -45,8 +39,8 @@ public class Commands implements OrphanCommand {
 
     @Subcommand("redefine")
     @CommandPermission(value = "axafkzone.redefine", defaultAccess = PermissionDefault.OP)
-    public void redefine(Player sender, Zone zone) {
-        Redefine.INSTANCE.execute(sender, zone);
+    public void redefine(Player sender, Zone zone, String regionId) {
+        Redefine.INSTANCE.execute(sender, zone, regionId);
     }
 
     @Subcommand("reload")

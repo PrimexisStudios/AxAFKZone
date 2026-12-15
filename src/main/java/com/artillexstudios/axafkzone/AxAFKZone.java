@@ -1,7 +1,6 @@
 package com.artillexstudios.axafkzone;
 
 import com.artillexstudios.axafkzone.commands.CommandManager;
-import com.artillexstudios.axafkzone.listeners.WandListeners;
 import com.artillexstudios.axafkzone.listeners.WorldListeners;
 import com.artillexstudios.axafkzone.placeholders.Placeholders;
 import com.artillexstudios.axafkzone.schedulers.TickZones;
@@ -67,7 +66,6 @@ public final class AxAFKZone extends AxPlugin {
         Placeholders.load();
         FileUtils.loadAll();
 
-        getServer().getPluginManager().registerEvents(new WandListeners(), this);
         getServer().getPluginManager().registerEvents(new WorldListeners(), this);
 
         metrics = new AxMetrics(this, 9);
